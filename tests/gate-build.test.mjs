@@ -57,6 +57,17 @@ test("the public build is safe", () => {
   assert.ok(!/<script[^>]+personal\.js/.test(html), "the personal pack is not loaded");
   assert.ok(!existsSync(join(dist, "packs", "personal.js")), "the personal pack is not copied");
   assert.ok(!/<script>\s*\(/.test(html), "no inline app script");
+  // Every local script carries a version tag that matches the file it points at, so deploys bypass stale caches.
+  for (const page of ["index.html", "privacy.html"]) {
+    const body = readFileSync(join(dist, page), "utf8");
+    const local = [...body.matchAll(/<script src="(?!https?:)([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(local.length > 0, `${page} has local scripts`);
+    for (const ref of local) {
+      const [file, v] = ref.split("?v=");
+      assert.ok(v, `${page}: ${file} has a version tag`);
+      assert.equal(v, createHash("sha256").update(readFileSync(join(dist, file))).digest("hex").slice(0, 10), `${page}: ${file} tag matches its content`);
+    }
+  }
   const privacy = readFileSync(join(dist, "privacy.html"), "utf8");
   assert.match(privacy, /Privacy policy/, "the privacy policy page ships");
   assert.match(privacy, /Effective \d{1,2} \w+ \d{4}/, "the privacy policy is dated");

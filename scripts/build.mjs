@@ -8,6 +8,7 @@
 //   with the PUBLIC project URL and publishable key, and a CSP that allows network calls to that one host only
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -59,4 +60,17 @@ if (cfg) {
     JSON.stringify({ supabaseUrl: cfg.supabaseUrl, supabaseKey: cfg.supabaseKey }) + ";\n");
 }
 writeFileSync(join(out, ".nojekyll"), "");
+
+// Version tags: every local script link gets ?v=<first 10 hex chars of the file's SHA-256>, so a deploy
+// that changes a file changes its URL and browsers fetch it fresh instead of using a cached copy.
+// Unchanged files keep their URL and stay cached.
+for (const page of ["index.html", "privacy.html"]) {
+  const p = join(out, page);
+  const tagged = readFileSync(p, "utf8").replace(/(<script src=")(?!https?:)([^"?]+)(")/g, (all, a, file, b) => {
+    const f = join(out, file);
+    if (!existsSync(f)) throw new Error(`${page} links ${file}, which is not in dist/`);
+    return a + file + "?v=" + createHash("sha256").update(readFileSync(f)).digest("hex").slice(0, 10) + b;
+  });
+  writeFileSync(p, tagged);
+}
 console.log("Built dist/ (public-safe, no personal pack)" + (cfg ? ", with Supabase sign-in." : "."));
