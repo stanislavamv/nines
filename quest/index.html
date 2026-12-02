@@ -198,6 +198,11 @@ q{quotes:"\201C" "\201D"}
    the sample boxes under the editor. Keep them inside the column; long lines scroll inside their box. */
 .brief>*,.lab>*{min-width:0;max-width:100%}
 .fx .code{max-width:100%}
+.talk{font-size:.92rem;line-height:1.55;padding:4px 2px}
+.talk p{margin:.5em 0}
+.talk ol{margin:.3em 0 .6em;padding-left:1.3em;display:grid;gap:6px}
+.talk code{white-space:pre-wrap;overflow-wrap:anywhere}
+.talk-after{margin-top:8px;background:transparent}
 .brief h3{font-size:1.2rem}
 .brief p{margin:0;color:var(--mut);font-size:.93rem}
 .steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -411,6 +416,7 @@ a.cert-card{text-decoration:none;color:inherit}
 <script src="shell.js"></script>
 <script src="lab.js"></script>
 <script src="night.js"></script>
+<script src="talk.js"></script>
 <script src="terms.js"></script>
 <script src="certs/aplus1.js"></script>
 <script src="certs/aplus2.js"></script>
@@ -1148,6 +1154,11 @@ function codelab(){
   lp.innerHTML='<div class="mlist">'+list.map(function(e,i){return '<button class="m'+(S.lab[e.id]?" done":"")+'" data-ex="'+e.id+'"><span class="tag">'+(S.lab[e.id]?"✓ passed":"#"+(i+1))+' · '+esc(e.tag)+'</span><b>'+esc(e.title)+'</b></button>';}).join("")+'</div>';
   lp.onclick=function(e){var b=e.target.closest("[data-ex]");if(b){lab.ex=b.getAttribute("data-ex");codelab();window.scrollTo(0,0);}};
 }
+/* Talk-through script for an exercise (quest/talk.js): the plan, each piece of code with what to say, and the edge case. */
+function talkHtml(id){var t=window.TALK&&window.TALK[id];if(!t)return "";
+  return '<div class="talk"><p><b>1. Say the plan first.</b> '+esc(t.plan)+'</p><p><b>2. Walk the code as you type.</b></p><ol>'+
+    t.steps.map(function(s){return '<li><code>'+esc(s[0])+'</code> '+esc(s[1])+'</li>';}).join("")+
+    '</ol><p><b>3. Name the edge case.</b> '+esc(t.edge)+'</p></div>';}
 function labExercise(){
   var e=labFind(lab.ex),kind=lab.ex.charAt(0)==="b"?"bash":"py",list=kind==="bash"?LAB.bash:LAB.py,pos=list.indexOf(e),t0=e.tests[0],started=Date.now();
   var files="";
@@ -1159,7 +1170,7 @@ function labExercise(){
   var draft=S.code[e.id]!=null?S.code[e.id]:(e.starter||(kind==="bash"?"":"import sys\n\n"));
   app.innerHTML='<div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn ghost sm" id="lback">← All '+(kind==="bash"?"Bash":"Python")+' exercises</button><span class="timer" id="ltm" style="font-size:1.3rem">0:00</span></div>'+
    '<div class="lab"><div class="brief"><span class="kicker">'+(kind==="bash"?"Bash":"Python")+' '+(pos+1)+' of '+list.length+' · '+esc(e.tag)+(S.lab[e.id]?" · passed":"")+'</span><h3>'+esc(e.title)+'</h3><p style="color:var(--fg)">'+e.q+'</p>'+files+
-     '<details class="fx"><summary>Hint</summary><p style="margin:.5em 0">'+esc(e.hint)+'</p></details><details class="fx"><summary>Reference solution (try first)</summary><pre class="code">'+esc(e.sol)+'</pre></details></div>'+
+     '<details class="fx"><summary>Hint</summary><p style="margin:.5em 0">'+esc(e.hint)+'</p></details><details class="fx"><summary>Reference solution (try first)</summary><pre class="code">'+esc(e.sol)+'</pre></details>'+(talkHtml(e.id)?'<details class="fx"><summary>Say it out loud: the talk-through</summary>'+talkHtml(e.id)+'</details>':'')+'</div>'+
    '<div><label class="dgl" for="led" style="margin-top:0">Your '+(kind==="bash"?"script":"program")+'</label><textarea id="led" class="ed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">'+esc(draft)+'</textarea>'+
      '<div class="row" style="margin-top:10px"><button class="btn ghost" id="lrun">Run on the sample</button><button class="btn" id="lsub">Submit against all tests</button><button class="btn ghost sm" id="lreset">Reset</button></div>'+
      '<div id="lres" aria-live="polite" style="margin-top:14px"></div></div></div>'+
@@ -1179,7 +1190,7 @@ function labExercise(){
   $("#lsub").onclick=function(){ready(function(){var rows="",pass=0;e.tests.forEach(function(t,i){var r=labRun(kind,ed.value,t),ok=labNorm(r.out)===labNorm(t.out)&&(kind!=="py"||(t.code||0)===r.code);if(ok)pass++;
       rows+='<li class="'+(ok?"d":"x")+'">Test '+(i+1)+(i===0?" (sample)":" (hidden)")+': '+(ok?"passed":"failed"+(r.err?" with an error":labNorm(r.out)===labNorm(t.out)?" on the exit status":""))+'</li>';});
     var all=pass===e.tests.length;
-    res.innerHTML='<div class="tres '+(all?"good":"bad")+'"><b>'+pass+' of '+e.tests.length+' tests passed'+(all?" in "+tm.textContent:"")+'.</b>'+(all?'<p>Say out loud what the script does, line by line, as you would to an interviewer.</p>':'<p>Hidden tests use different data and edge cases. Check the output format, ordering and empty input.</p>')+'<ul class="steps" style="margin-top:8px">'+rows+'</ul></div>';
+    res.innerHTML='<div class="tres '+(all?"good":"bad")+'"><b>'+pass+' of '+e.tests.length+' tests passed'+(all?" in "+tm.textContent:"")+'.</b>'+(all?'<p>Now say it out loud, as you would to an interviewer. Cover the script below, then check yourself against it.</p>'+(talkHtml(e.id)?'<details class="fx talk-after"><summary>Show the talk-through</summary>'+talkHtml(e.id)+'</details>':''):'<p>Hidden tests use different data and edge cases. Check the output format, ordering and empty input.</p>')+'<ul class="steps" style="margin-top:8px">'+rows+'</ul></div>';
     if(all){stopped=true;if(!S.lab[e.id]){S.lab[e.id]=1;save();toast("Exercise passed: +40 XP");}}});};
   ed.focus({preventScroll:true});
 }

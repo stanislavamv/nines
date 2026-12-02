@@ -49,7 +49,7 @@ rmSync(out, { recursive: true, force: true });
 for (const d of ["packs", "certs", "vendor"]) mkdirSync(join(out, d), { recursive: true });
 writeFileSync(join(out, "index.html"), html);
 writeFileSync(join(out, "app.js"), m[1] + "\n");
-for (const f of ["data.js", "cards.js", "term.js", "shell.js", "lab.js", "night.js", "terms.js"]) copyFileSync(join(src, f), join(out, f));
+for (const f of ["data.js", "cards.js", "term.js", "shell.js", "lab.js", "night.js", "terms.js", "talk.js"]) copyFileSync(join(src, f), join(out, f));
 for (const f of readdirSync(join(src, "certs")).filter((f) => f.endsWith(".js"))) copyFileSync(join(src, "certs", f), join(out, "certs", f));
 copyFileSync(join(src, "packs", "personal.example.js"), join(out, "packs", "personal.example.js"));
 for (const f of ["privacy.html", "privacy.js"]) copyFileSync(join(src, f), join(out, f));

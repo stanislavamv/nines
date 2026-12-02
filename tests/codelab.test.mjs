@@ -13,6 +13,22 @@ const LAB = loadScripts("lab.js").LAB;
 // Same normalisation as labNorm in index.html: trim each line, squeeze spaces, ignore trailing blank lines.
 const norm = (x) => String(x).replace(/\r/g, "").split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).join("\n").replace(/\n+$/, "");
 
+const TALK = loadScripts("talk.js").TALK;
+test("every exercise has a talk-through, and every talk-through matches its solution", () => {
+  const ids = [...LAB.bash, ...LAB.py].map((e) => e.id);
+  assert.deepEqual(ids.filter((id) => !TALK[id]), [], "exercises missing a talk-through");
+  assert.deepEqual(Object.keys(TALK).filter((id) => !ids.includes(id)), [], "talk-throughs for unknown exercises");
+  for (const e of [...LAB.bash, ...LAB.py]) {
+    const t = TALK[e.id], sol = e.sol.replace(/\s+/g, " ");
+    assert.ok(t.plan && t.edge && t.steps.length >= 2, `talk-through is complete: ${e.id}`);
+    // Each step quotes a piece of the solution; the first word of that piece must appear in the code.
+    for (const [code] of t.steps) {
+      const first = (/^[A-Za-z_][\w.-]*/.exec(code) || [""])[0];
+      if (first) assert.ok(sol.includes(first), `${e.id}: "${first}" is in the solution`);
+    }
+  }
+});
+
 test("exercise ids are unique", () => {
   const ids = [...LAB.bash, ...LAB.py].map((e) => e.id);
   assert.equal(new Set(ids).size, ids.length);
